@@ -37,7 +37,7 @@ Set up environment
 cp .env.template .env.local
 ```
 
-For local development, `TURSO_DATABASE_URL=file:./lychee.db` uses a local SQLite database. Set `LICHESS_CLIENT_ID` to enable sign-in. Initialize the schema with `npm run db:init` (the app also initializes it on first request). For Vercel, configure `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` for a remote Turso database; a local SQLite file is not persistent across serverless deployments.
+For local development, `LYCHEE_TURSO_DATABASE_URL=file:./lychee.db` uses a local SQLite database. Set `LICHESS_CLIENT_ID` to enable sign-in. Initialize the schema with `npm run db:init` (the app also initializes it on first request). For Vercel, configure `LYCHEE_TURSO_DATABASE_URL` and `LYCHEE_TURSO_AUTH_TOKEN` for a remote Turso database; a local SQLite file is not persistent across serverless deployments.
 
 The local database starts empty. Download the puzzle CSV from the [Lichess open database](https://database.lichess.org/#puzzles), decompress the `.zst` file to `.csv`, then import a starter corpus:
 

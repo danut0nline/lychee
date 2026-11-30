@@ -2,11 +2,11 @@ import { createClient } from '@libsql/client';
 import { drizzle } from 'drizzle-orm/libsql';
 import { schema } from './schema';
 
-const configuredDatabaseUrl = process.env.TURSO_DATABASE_URL;
+const configuredDatabaseUrl = process.env.LYCHEE_TURSO_DATABASE_URL;
 
 if (!configuredDatabaseUrl && process.env.NODE_ENV === 'production') {
   throw new Error(
-    'Set TURSO_DATABASE_URL (and TURSO_AUTH_TOKEN for remote Turso) in production.'
+    'Set LYCHEE_TURSO_DATABASE_URL (and LYCHEE_TURSO_AUTH_TOKEN for remote Turso) in production.'
   );
 }
 
@@ -20,8 +20,8 @@ const client =
   globalThis.__lycheeLibsqlClient ??
   (globalThis.__lycheeLibsqlClient = createClient({
     url: databaseUrl,
-    ...(process.env.TURSO_AUTH_TOKEN
-      ? { authToken: process.env.TURSO_AUTH_TOKEN }
+    ...(process.env.LYCHEE_TURSO_AUTH_TOKEN
+      ? { authToken: process.env.LYCHEE_TURSO_AUTH_TOKEN }
       : {}),
   }));
 

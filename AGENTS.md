@@ -29,7 +29,7 @@
 
 - Install with `npm install`; copy `.env.template` to `.env.local`. Local DB defaults to `file:./lychee.db`; set `LICHESS_CLIENT_ID` for Lichess sign-in.
 - Run `npm run db:init` to initialize the local schema. A fresh database has no puzzle corpus: import a decompressed Lichess CSV with `npm run db:import-lichess -- ./lichess_db_puzzle.csv --limit 25000` (`--all` imports the whole file). The importer refuses a non-empty corpus unless resuming an interrupted import with `--resume`.
-- Production/Vercel needs a persistent remote Turso/libSQL `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`; local SQLite files are not persistent there. Set `NEXT_PUBLIC_BASE_URL` to the deployed origin for the Lichess OAuth callback.
+- Production/Vercel needs a persistent remote Turso/libSQL `LYCHEE_TURSO_DATABASE_URL` and `LYCHEE_TURSO_AUTH_TOKEN`; local SQLite files are not persistent there. Set `NEXT_PUBLIC_BASE_URL` to the deployed origin for the Lichess OAuth callback.
 - Leave `REDIRECT` unset for normal development; when set, the root layout redirects every request.
 - `npm run dev` and `npm run build` automatically run `scripts/copy-stockfish-assets.cjs` first to copy the Stockfish JS/WASM bundle into ignored `public/stockfish/`. Keep this pre-step intact when changing those scripts.
 - Keep credentials in `.env.local`, not tracked templates.

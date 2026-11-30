@@ -58,8 +58,8 @@ Drizzle table definitions are in `lib/schema.ts`; typed read/write operations ar
 
 ## Configuration
 
-- `TURSO_DATABASE_URL`: optional locally (defaults to `file:./lychee.db`); required in production for a persistent remote database.
-- `TURSO_AUTH_TOKEN`: remote Turso credential; not required for local SQLite.
+- `LYCHEE_TURSO_DATABASE_URL`: optional locally (defaults to `file:./lychee.db`); required in production for a persistent remote database.
+- `LYCHEE_TURSO_AUTH_TOKEN`: remote Turso credential; not required for local SQLite.
 - `LICHESS_PUZZLES_CSV`: optional path to a decompressed Lichess CSV; alternatively pass the path to `db:import-lichess`.
 - `LICHESS_CLIENT_ID`: required to construct the Lichess OAuth client (`lib/auth.ts`).
 - `NEXT_PUBLIC_BASE_URL`: used as the OAuth callback base URL in production (`config/base-url.ts`).
