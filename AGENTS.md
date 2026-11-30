@@ -32,14 +32,10 @@
 - Production/Vercel needs a persistent remote Turso/libSQL `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`; local SQLite files are not persistent there. Set `NEXT_PUBLIC_BASE_URL` to the deployed origin for the Lichess OAuth callback.
 - Leave `REDIRECT` unset for normal development; when set, the root layout redirects every request.
 - `npm run dev` and `npm run build` automatically run `scripts/copy-stockfish-assets.cjs` first to copy the Stockfish JS/WASM bundle into ignored `public/stockfish/`. Keep this pre-step intact when changing those scripts.
-- Keep credentials in `.env.local`, not tracked templates. The technical specification notes a legacy MongoDB credential may remain in Git history; verify rotation rather than assuming removal from the working tree was sufficient.
+- Keep credentials in `.env.local`, not tracked templates.
 
 ## Verification
 
 - `npm test` runs Jest serially. Run one test file with `npm test -- test/sm2.test.ts`; tests live in `test/` and Jest maps `@/*` to the repository root.
 - Run formatting check with `npm run format` (apply with `npm run format:fix`), lint with `npm run lint`, typecheck with `npx tsc --noEmit`, and production build with `npm run build`.
 - CI currently checks Prettier and Jest; run lint, typecheck, and build explicitly when relevant because CI does not.
-
-## Data import
-
-- The MongoDB importer is a one-time migration path, not normal app setup. It requires `SOURCE_MONGODB_URI` and `SOURCE_MONGODB_DATABASE`, targets an empty database, and supports `npm run db:import-mongo -- --resume` after interruption before serving app traffic.

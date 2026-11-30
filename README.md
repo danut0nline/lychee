@@ -47,8 +47,6 @@ npm run db:import-lichess -- ./lichess_db_puzzle.csv --limit 25000
 
 Use `--all` instead of `--limit 25000` to import the entire dataset. The official CSV lacks Lychee's custom `hierarchy_tags`, so the importer uses each puzzle's themes as a flat similarity signature.
 
-To migrate existing user data and the puzzle corpus from MongoDB instead, set `SOURCE_MONGODB_URI`, `SOURCE_MONGODB_DATABASE`, and the destination Turso variables, then run `npm run db:import-mongo` against a new, empty database. If an import is interrupted, rerun with `npm run db:import-mongo -- --resume` before using the destination app. See [the technical specification](docs/technical-specification.md) for details.
-
 Run the server
 
 ```
