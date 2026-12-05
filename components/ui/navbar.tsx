@@ -6,7 +6,7 @@ import AuthButton from '@/components/auth/auth-button';
 import ModeToggler from './mode-toggle';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { HamburgerMenuIcon } from '@radix-ui/react-icons';
-import { User } from 'lucia';
+import type { User } from '@/lib/auth-types';
 import { Button } from './button';
 
 type NavbarProps = {
@@ -43,6 +43,36 @@ export default function Navbar({ user }: NavbarProps) {
               </Button>
             </Link>
           </div>
+          <div className='text-sm underline font-mono block sm:hidden'>
+            <Link href='/settings'>
+              <Button
+                className='flex-row p-2 font-mono w-full underline'
+                variant='ghost'
+              >
+                Settings
+              </Button>
+            </Link>
+          </div>
+          <div className='text-sm underline font-mono block sm:hidden'>
+            <Link href='/chesscom'>
+              <Button
+                className='flex-row p-2 font-mono w-full underline'
+                variant='ghost'
+              >
+                My games
+              </Button>
+            </Link>
+          </div>
+          <div className='text-sm underline font-mono block sm:hidden'>
+            <Link href='/chesscom/puzzles'>
+              <Button
+                className='flex-row p-2 font-mono w-full underline'
+                variant='ghost'
+              >
+                Game puzzles
+              </Button>
+            </Link>
+          </div>
         </>
       )}
 
@@ -65,6 +95,36 @@ export default function Navbar({ user }: NavbarProps) {
                   variant='ghost'
                 >
                   Trainer
+                </Button>
+              </Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item className='bg-background w-full'>
+              <Link href='/chesscom'>
+                <Button
+                  className='flex-row p-2 font-mono w-full'
+                  variant='ghost'
+                >
+                  My games
+                </Button>
+              </Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item className='bg-background w-full'>
+              <Link href='/chesscom/puzzles'>
+                <Button
+                  className='flex-row p-2 font-mono w-full'
+                  variant='ghost'
+                >
+                  Game puzzles
+                </Button>
+              </Link>
+            </DropdownMenu.Item>
+            <DropdownMenu.Item className='bg-background w-full'>
+              <Link href='/settings'>
+                <Button
+                  className='flex-row p-2 font-mono w-full'
+                  variant='ghost'
+                >
+                  Settings
                 </Button>
               </Link>
             </DropdownMenu.Item>

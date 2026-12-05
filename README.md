@@ -31,17 +31,21 @@ cd lychee
 npm install
 ```
 
-Setup .env file
+Set up environment
 
 ```bash
-mv .env.template .env.local
+cp .env.template .env.local
 ```
 
-Run/host a mongoDB server and set its uri in `.env.local`
+For local development, `LYCHEE_TURSO_DATABASE_URL=file:./lychee.db` uses a local SQLite database. Set `LICHESS_CLIENT_ID` to enable sign-in. Initialize the schema with `npm run db:init` (the app also initializes it on first request). For Vercel, configure `LYCHEE_TURSO_DATABASE_URL` and `LYCHEE_TURSO_AUTH_TOKEN` for a remote Turso database; a local SQLite file is not persistent across serverless deployments.
 
-```env
-MONGODB_URI=...
+The local database starts empty. Download the puzzle CSV from the [Lichess open database](https://database.lichess.org/#puzzles), decompress the `.zst` file to `.csv`, then import a starter corpus:
+
+```bash
+npm run db:import-lichess -- ./lichess_db_puzzle.csv --limit 25000
 ```
+
+Use `--all` instead of `--limit 25000` to import the entire dataset. The official CSV lacks Lychee's custom `hierarchy_tags`, so the importer uses each puzzle's themes as a flat similarity signature.
 
 Run the server
 

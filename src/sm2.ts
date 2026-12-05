@@ -1,5 +1,8 @@
-import { TimeThemeColl } from '@/models/TimeThemeColl';
 import { Rating } from './rating/getRating';
+import { getThemeTime } from '@/lib/store';
+import { calculateSm2 } from '@/src/sm2-algorithm';
+
+export { calculateSm2 } from '@/src/sm2-algorithm';
 
 const MAX_CORRECT_TIME: number = 45;
 const DELTA_SCALE_FACTOR: number = 6;
@@ -7,53 +10,6 @@ const DEFAULT_TIME: number = 60;
 
 const scaleGlickoByTime = (r: number, t: number): number =>
   (1 + (DEFAULT_TIME - t) / MAX_CORRECT_TIME / DELTA_SCALE_FACTOR) * r;
-
-type SmResponse = {
-  interval: number;
-  repetitions: number;
-  easeFactor: number;
-};
-
-// Adapted from https://github.com/thyagoluciano/sm2/blob/master/lib/sm.dart.
-// export for the sake of testing.
-export const calculateSm2 = (
-  quality: number,
-  repetitionsOriginal: number,
-  previousInterval: number,
-  previousEaseFactor: number
-): SmResponse => {
-  let interval: number = 0;
-  let easeFactor: number = 0;
-  let repetitions: number = repetitionsOriginal;
-
-  if (quality >= 3) {
-    switch (repetitions) {
-      case 0:
-        interval = 1;
-        break;
-      case 1:
-        interval = 6;
-        break;
-      default:
-        interval = Math.round(previousInterval * previousEaseFactor);
-    }
-
-    repetitions += 1;
-    easeFactor =
-      previousEaseFactor +
-      (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02));
-  } else {
-    repetitions = 0;
-    interval = 1;
-    easeFactor = previousEaseFactor;
-  }
-
-  if (easeFactor < 1.3) {
-    easeFactor = 1.3;
-  }
-
-  return { interval, repetitions, easeFactor };
-};
 
 const applySm2 = (elos: Map<string, Rating>): Map<string, number> => {
   const ratings = Array.from(elos.values(), (r) => r.rating);
@@ -97,15 +53,9 @@ const sm2RandomThemeFromRatingMap = async (
 ): Promise<string> => {
   const result = new Map<string, Rating>();
   for (const [theme, v] of oldElos) {
-    const entry = await TimeThemeColl.findOne({
-      username: usernname,
-      theme: theme,
-    });
-    if (entry) {
-      v.rating = scaleGlickoByTime(
-        v.rating,
-        Math.min(entry.time, MAX_CORRECT_TIME)
-      );
+    const time = await getThemeTime(usernname, theme);
+    if (time !== undefined) {
+      v.rating = scaleGlickoByTime(v.rating, Math.min(time, MAX_CORRECT_TIME));
     }
     result.set(theme, v);
   }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { User } from 'lucia';
+import type { User } from '@/lib/auth-types';
 import { getThemes, ratingHistory } from '../api/dashboard/getThemes';
 import ThemesList from './themes-list';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -23,9 +23,13 @@ const ratingToString = (holder: any): string => {
 };
 
 export default async function DashboardWrapper({ user }: { user: User }) {
-  const [themes, missing] = await getThemes(user);
-  const { ratings, rating, delta } = await ratingHistory(user);
-  const groups = await getRecentGroups(user.username);
+  const themeData = await getThemes(user);
+  const [ratingsData, groups] = await Promise.all([
+    ratingHistory(user),
+    getRecentGroups(user.username),
+  ]);
+  const [themes, missing] = themeData;
+  const { ratings, rating, delta } = ratingsData;
   return (
     <div className='min-h-svh flex flex-col items-center py-12 px-2'>
       <div className='flex flex-col max-w-5xl w-full items-stretch gap-8'>
@@ -63,6 +67,33 @@ export default async function DashboardWrapper({ user }: { user: User }) {
             </div>
           </CardContent>
         </Card>
+
+        <Link href='/chesscom/puzzles'>
+          <Card className='hover:bg-muted/30'>
+            <CardContent className='flex items-center justify-between gap-4 p-6'>
+              <div>
+                <h2 className='text-xl font-semibold'>User games puzzles</h2>
+                <p className='text-sm text-muted-foreground'>
+                  Practice private puzzles generated from your Chess.com games.
+                </p>
+              </div>
+              <Badge variant='outline'>Separate rating</Badge>
+            </CardContent>
+          </Card>
+        </Link>
+        <Link href='/chesscom/replays'>
+          <Card className='hover:bg-muted/30'>
+            <CardContent className='flex items-center justify-between gap-4 p-6'>
+              <div>
+                <h2 className='text-xl font-semibold'>Mistake Replays</h2>
+                <p className='text-sm text-muted-foreground'>
+                  Replay blunders and mistakes from your Chess.com games.
+                </p>
+              </div>
+              <Badge variant='outline'>Spaced repetition</Badge>
+            </CardContent>
+          </Card>
+        </Link>
 
         {groups.length > 0 && (
           <div>
