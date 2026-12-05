@@ -7,6 +7,7 @@ import './(styles)/cg-pieces.css';
 import { ThemeProvider } from '@/components/ui/theme-provider';
 import NavbarWrapper from '@/components/ui/navbar-wrapper';
 import { redirect } from 'next/navigation';
+import { Analytics } from '@vercel/analytics/next';
 import { validateRequest } from '@/lib/auth';
 import {
   getChesscomJobAnalysisStats,
@@ -89,6 +90,7 @@ export default async function RootLayout({
           )}
           {children}
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );
