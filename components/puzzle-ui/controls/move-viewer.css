@@ -8,7 +8,7 @@
   .move-viewer {
     width: 100%;
     display: table;
-    table-layout: auto;
+    table-layout: fixed;
     border-collapse: collapse;
   }
 
@@ -22,6 +22,7 @@
     width: 50%;
     text-align: center;
     border-left: none;
+    overflow-wrap: anywhere;
   }
 
   .move-table-row {
