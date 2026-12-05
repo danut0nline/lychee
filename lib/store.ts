@@ -18,6 +18,15 @@ import GameResult from '@/src/rating/GameResult';
 import GlickoRating from '@/src/rating/GlickoV2Rating';
 import { RatingCalculator } from '@/src/rating/RatingCalculator';
 import { CHESSCOM_INITIAL_RATING } from '@/src/chesscom/rating';
+import {
+  calculateMistakeReplaySchedule,
+  MISTAKE_REPLAY_GRADES,
+  type MistakeReplayGrade,
+} from '@/src/chesscom/replay-schedule';
+import {
+  classifyMistakeSeverity,
+  type MistakeSeverity,
+} from '@/src/stockfish/analysis';
 import { db } from './db';
 import {
   activePuzzles,
@@ -25,6 +34,7 @@ import {
   chesscomGames,
   chesscomImportJobs,
   chesscomImportJobGames,
+  chesscomMistakeReplayProgress,
   chesscomPuzzleProgress,
   chesscomPuzzles,
   chesscomRatingHistory,
@@ -45,6 +55,7 @@ import {
   users,
 } from './schema';
 import type { Puzzle } from '@/types/lichess-api';
+import type { EngineScore } from '@/src/stockfish/analysis';
 
 export type AppUser = { id: string; username: string };
 export type ChesscomImportJob = typeof chesscomImportJobs.$inferSelect;
@@ -52,6 +63,22 @@ export type ChesscomGame = typeof chesscomGames.$inferInsert;
 export type ChesscomAnalysisPosition =
   typeof chesscomAnalysisPositions.$inferSelect;
 export type ChesscomPuzzle = typeof chesscomPuzzles.$inferInsert;
+export type ChesscomMistakeReplay = {
+  id: string;
+  fen: string;
+  solutionLine: string;
+  sourceGameUrl: string;
+  sourceUsername: string;
+  playedAt: number;
+  ply: number;
+  playedMove: string;
+  bestMove: string;
+  severity: MistakeSeverity;
+  lossCentipawns: number;
+  isMateLoss: boolean;
+  isScheduled: boolean;
+  reviewDueAt: number | null;
+};
 export type ChesscomImportJobUpdate = Partial<
   Pick<
     ChesscomImportJob,
@@ -838,6 +865,223 @@ export async function listChesscomPuzzles(
     .orderBy(asc(chesscomPuzzles.estimatedRating));
 }
 
+async function listChesscomMistakeReplayCandidates(userId: string): Promise<
+  (ChesscomMistakeReplay & {
+    repetitions: number | null;
+    interval: number | null;
+    easeFactor: number | null;
+  })[]
+> {
+  const rows = await db
+    .select({
+      id: chesscomPuzzles.id,
+      fen: chesscomPuzzles.fen,
+      solutionLine: chesscomPuzzles.solutionLine,
+      sourceGameUrl: chesscomPuzzles.sourceGameUrl,
+      sourceUsername: chesscomGames.sourceUsername,
+      playedAt: chesscomGames.playedAt,
+      ply: chesscomPuzzles.ply,
+      playedMove: chesscomAnalysisPositions.playedMove,
+      bestMove: chesscomAnalysisPositions.bestMove,
+      playedScore: chesscomAnalysisPositions.playedScore,
+      lossCentipawns: chesscomAnalysisPositions.lossCentipawns,
+      reviewDueAt: chesscomMistakeReplayProgress.reviewDueAt,
+      repetitions: chesscomMistakeReplayProgress.repetitions,
+      interval: chesscomMistakeReplayProgress.interval,
+      easeFactor: chesscomMistakeReplayProgress.easeFactor,
+    })
+    .from(chesscomPuzzles)
+    .innerJoin(
+      chesscomAnalysisPositions,
+      and(
+        eq(chesscomAnalysisPositions.userId, userId),
+        eq(chesscomAnalysisPositions.gameId, chesscomPuzzles.gameId),
+        eq(chesscomAnalysisPositions.ply, chesscomPuzzles.ply)
+      )
+    )
+    .innerJoin(
+      chesscomGames,
+      and(
+        eq(chesscomGames.userId, userId),
+        eq(chesscomGames.id, chesscomPuzzles.gameId)
+      )
+    )
+    .leftJoin(
+      chesscomMistakeReplayProgress,
+      and(
+        eq(chesscomMistakeReplayProgress.userId, userId),
+        eq(chesscomMistakeReplayProgress.replayId, chesscomPuzzles.id)
+      )
+    )
+    .where(
+      and(
+        eq(chesscomPuzzles.userId, userId),
+        eq(chesscomAnalysisPositions.status, 'completed')
+      )
+    )
+    .orderBy(desc(chesscomGames.playedAt), asc(chesscomPuzzles.ply));
+
+  return rows.flatMap((row) => {
+    if (!row.bestMove || row.lossCentipawns === null || !row.playedScore) {
+      return [];
+    }
+
+    let playedScore: EngineScore;
+    try {
+      playedScore = parseJson<EngineScore>(row.playedScore);
+    } catch {
+      return [];
+    }
+    const severity = classifyMistakeSeverity(row.lossCentipawns, playedScore);
+    if (!severity) return [];
+
+    return [
+      {
+        id: row.id,
+        fen: row.fen,
+        solutionLine: row.solutionLine,
+        sourceGameUrl: row.sourceGameUrl,
+        sourceUsername: row.sourceUsername,
+        playedAt: row.playedAt,
+        ply: row.ply,
+        playedMove: row.playedMove,
+        bestMove: row.bestMove,
+        severity,
+        lossCentipawns: row.lossCentipawns,
+        isMateLoss: playedScore.kind === 'mate' && playedScore.moves < 0,
+        isScheduled: row.reviewDueAt !== null,
+        reviewDueAt: row.reviewDueAt,
+        repetitions: row.repetitions,
+        interval: row.interval,
+        easeFactor: row.easeFactor,
+      },
+    ];
+  });
+}
+
+export async function findNextChesscomMistakeReplay(
+  userId: string,
+  now = Date.now()
+): Promise<ChesscomMistakeReplay | undefined> {
+  const candidates = await listChesscomMistakeReplayCandidates(userId);
+  const due = candidates
+    .filter(
+      (replay) => replay.reviewDueAt !== null && replay.reviewDueAt <= now
+    )
+    .sort((left, right) => left.reviewDueAt! - right.reviewDueAt!);
+  const next =
+    due[0] ?? candidates.find((replay) => replay.reviewDueAt === null);
+  if (!next) return undefined;
+
+  return {
+    id: next.id,
+    fen: next.fen,
+    solutionLine: next.solutionLine,
+    sourceGameUrl: next.sourceGameUrl,
+    sourceUsername: next.sourceUsername,
+    playedAt: next.playedAt,
+    ply: next.ply,
+    playedMove: next.playedMove,
+    bestMove: next.bestMove,
+    severity: next.severity,
+    lossCentipawns: next.lossCentipawns,
+    isMateLoss: next.isMateLoss,
+    isScheduled: next.isScheduled,
+    reviewDueAt: next.reviewDueAt,
+  };
+}
+
+export async function submitChesscomMistakeReplayReview(
+  userId: string,
+  replayId: string,
+  grade: MistakeReplayGrade,
+  now = Date.now()
+) {
+  if (!MISTAKE_REPLAY_GRADES.includes(grade)) return undefined;
+
+  return db.transaction(async (tx) => {
+    const replay = await tx
+      .select({
+        playedScore: chesscomAnalysisPositions.playedScore,
+        lossCentipawns: chesscomAnalysisPositions.lossCentipawns,
+      })
+      .from(chesscomPuzzles)
+      .innerJoin(
+        chesscomAnalysisPositions,
+        and(
+          eq(chesscomAnalysisPositions.userId, userId),
+          eq(chesscomAnalysisPositions.gameId, chesscomPuzzles.gameId),
+          eq(chesscomAnalysisPositions.ply, chesscomPuzzles.ply)
+        )
+      )
+      .where(
+        and(
+          eq(chesscomPuzzles.userId, userId),
+          eq(chesscomPuzzles.id, replayId),
+          eq(chesscomAnalysisPositions.status, 'completed')
+        )
+      )
+      .get();
+    if (!replay?.playedScore || replay.lossCentipawns === null) {
+      return undefined;
+    }
+
+    let playedScore: EngineScore;
+    try {
+      playedScore = parseJson<EngineScore>(replay.playedScore);
+    } catch {
+      return undefined;
+    }
+    if (!classifyMistakeSeverity(replay.lossCentipawns, playedScore)) {
+      return undefined;
+    }
+
+    const previous = await tx
+      .select()
+      .from(chesscomMistakeReplayProgress)
+      .where(
+        and(
+          eq(chesscomMistakeReplayProgress.userId, userId),
+          eq(chesscomMistakeReplayProgress.replayId, replayId)
+        )
+      )
+      .get();
+    if (previous && previous.reviewDueAt > now) return undefined;
+
+    const schedule = calculateMistakeReplaySchedule(
+      grade,
+      {
+        repetitions: previous?.repetitions ?? 0,
+        interval: previous?.interval ?? 0,
+        easeFactor: previous?.easeFactor ?? 2.5,
+      },
+      now
+    );
+    await tx
+      .insert(chesscomMistakeReplayProgress)
+      .values({
+        userId,
+        replayId,
+        ...schedule,
+        lastGrade: grade,
+        updatedAt: now,
+      })
+      .onConflictDoUpdate({
+        target: [
+          chesscomMistakeReplayProgress.userId,
+          chesscomMistakeReplayProgress.replayId,
+        ],
+        set: {
+          ...schedule,
+          lastGrade: grade,
+          updatedAt: now,
+        },
+      });
+
+    return { replayId, lastGrade: grade, ...schedule };
+  });
+}
+
 export async function getChesscomPuzzle(
   userId: string,
   puzzleId: string
@@ -1127,6 +1371,9 @@ export async function listChesscomRatingHistory(
 
 export async function deleteChesscomData(userId: string): Promise<void> {
   await db.transaction(async (tx) => {
+    await tx
+      .delete(chesscomMistakeReplayProgress)
+      .where(eq(chesscomMistakeReplayProgress.userId, userId));
     await tx
       .delete(chesscomPuzzleProgress)
       .where(eq(chesscomPuzzleProgress.userId, userId));

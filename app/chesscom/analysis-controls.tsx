@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { analyzePlayedMove } from '@/src/stockfish/analysis';
 
@@ -10,6 +10,7 @@ type Props = {
   analysisStatus: string;
   failureCount: number;
   onUpdated: () => Promise<void>;
+  autoStart?: boolean;
 };
 
 export default function AnalysisControls({
@@ -18,11 +19,13 @@ export default function AnalysisControls({
   analysisStatus,
   failureCount,
   onUpdated,
+  autoStart = false,
 }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState(false);
   const activeController = useRef<AbortController | null>(null);
+  const autoStartAttempted = useRef(false);
 
   useEffect(
     () => () => {
@@ -34,7 +37,7 @@ export default function AnalysisControls({
     [jobId]
   );
 
-  const startAnalysis = async () => {
+  const startAnalysis = useCallback(async () => {
     setBusy(true);
     setMessage('');
     setError(false);
@@ -76,7 +79,7 @@ export default function AnalysisControls({
           setMessage(
             batch.failureCount > 0
               ? `Analysis paused with ${batch.failureCount} failed position(s). Retry them to continue.`
-              : `Analysis complete. Found ${batch.candidateCount} puzzle candidate(s).`
+              : `Analysis complete. Found ${batch.candidateCount} game-mistake candidate(s).`
           );
           break;
         }
@@ -142,7 +145,20 @@ export default function AnalysisControls({
       }
       setBusy(false);
     }
-  };
+  }, [jobId, onUpdated]);
+
+  useEffect(() => {
+    if (
+      !autoStart ||
+      autoStartAttempted.current ||
+      totalPositions === 0 ||
+      analysisStatus === 'completed'
+    ) {
+      return;
+    }
+    autoStartAttempted.current = true;
+    void startAnalysis();
+  }, [analysisStatus, autoStart, startAnalysis, totalPositions]);
 
   const retryAnalysisFailures = async () => {
     setBusy(true);
@@ -171,7 +187,7 @@ export default function AnalysisControls({
 
   return (
     <div className='space-y-2'>
-      {totalPositions > 0 && analysisStatus !== 'completed' && (
+      {!autoStart && totalPositions > 0 && analysisStatus !== 'completed' && (
         <Button
           type='button'
           variant='outline'

@@ -373,6 +373,34 @@ export const chesscomPuzzleProgress = sqliteTable(
   ]
 );
 
+export const chesscomMistakeReplayProgress = sqliteTable(
+  'chesscom_mistake_replay_progress',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    replayId: text('replay_id').notNull(),
+    repetitions: integer('repetitions').notNull().default(0),
+    interval: integer('interval_days').notNull().default(0),
+    easeFactor: real('ease_factor').notNull().default(2.5),
+    reviewDueAt: integer('review_due_at').notNull(),
+    lastGrade: text('last_grade').notNull(),
+    updatedAt: integer('updated_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.replayId] }),
+    foreignKey({
+      columns: [table.userId, table.replayId],
+      foreignColumns: [chesscomPuzzles.userId, chesscomPuzzles.id],
+      name: 'chesscom_mistake_replay_user_replay_fk',
+    }).onDelete('cascade'),
+    index('chesscom_mistake_replay_due_idx').on(
+      table.userId,
+      table.reviewDueAt
+    ),
+  ]
+);
+
 export const chesscomRatings = sqliteTable('chesscom_ratings', {
   userId: text('user_id')
     .primaryKey()
@@ -426,6 +454,7 @@ export const schema = {
   chesscomAnalysisPositions,
   chesscomPuzzles,
   chesscomPuzzleProgress,
+  chesscomMistakeReplayProgress,
   chesscomRatings,
   chesscomRatingHistory,
 };

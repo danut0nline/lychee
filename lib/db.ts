@@ -239,6 +239,20 @@ const schemaStatements = [
   )`,
   'CREATE UNIQUE INDEX IF NOT EXISTS chesscom_puzzle_progress_order_unique ON chesscom_puzzle_progress(user_id, solve_order)',
   'CREATE INDEX IF NOT EXISTS chesscom_puzzle_progress_review_idx ON chesscom_puzzle_progress(user_id, review_due_at)',
+  `CREATE TABLE IF NOT EXISTS chesscom_mistake_replay_progress (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    replay_id TEXT NOT NULL,
+    repetitions INTEGER NOT NULL DEFAULT 0,
+    interval_days INTEGER NOT NULL DEFAULT 0,
+    ease_factor REAL NOT NULL DEFAULT 2.5,
+    review_due_at INTEGER NOT NULL,
+    last_grade TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, replay_id),
+    FOREIGN KEY (user_id, replay_id)
+      REFERENCES chesscom_puzzles(user_id, id) ON DELETE CASCADE
+  )`,
+  'CREATE INDEX IF NOT EXISTS chesscom_mistake_replay_due_idx ON chesscom_mistake_replay_progress(user_id, review_due_at)',
   `CREATE TABLE IF NOT EXISTS chesscom_ratings (
     user_id TEXT PRIMARY KEY NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     rating REAL NOT NULL,

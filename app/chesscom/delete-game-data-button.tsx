@@ -12,7 +12,7 @@ export default function DeleteGameDataButton({ onDeleted }: Props) {
 
   const deleteData = async () => {
     const confirmed = window.confirm(
-      'Delete all imported Chess.com games, analysis, generated puzzles, solve history, and the private category rating? Your configured username and shared Lichess data will be kept.'
+      'Delete all imported Chess.com games, analysis, generated puzzles, solve history, mistake replay schedule, and the private category rating? Your configured username and shared Lichess data will be kept.'
     );
     if (!confirmed) return;
 
@@ -27,7 +27,7 @@ export default function DeleteGameDataButton({ onDeleted }: Props) {
       }
       onDeleted();
       setMessage(
-        'Imported games and all related private puzzle data were deleted. Your Chess.com setting was kept.'
+        'Imported games, puzzles, mistake replays, and related progress were deleted. Your Chess.com setting was kept.'
       );
     } catch (cause) {
       setError(true);
@@ -52,9 +52,9 @@ export default function DeleteGameDataButton({ onDeleted }: Props) {
         {deleting ? 'Deleting…' : 'Delete imported game data'}
       </Button>
       <p className='text-xs text-muted-foreground'>
-        Removes imported PGNs, analysis, generated puzzles, review progress, and
-        this category&apos;s rating. Keeps your Chess.com setting and shared
-        Lichess data.
+        Removes imported PGNs, analysis, generated puzzles, spaced-repetition
+        replay progress, and this category&apos;s rating. Keeps your Chess.com
+        setting and shared Lichess data.
       </p>
       {message && (
         <p

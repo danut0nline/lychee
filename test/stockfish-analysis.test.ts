@@ -1,5 +1,6 @@
 import {
   analyzeFen,
+  classifyMistakeSeverity,
   compareMoveScores,
   invertScore,
   parseUciScore,
@@ -56,6 +57,22 @@ describe('Stockfish UCI score handling', () => {
         { kind: 'mate', moves: 3 }
       ).isMissedMove
     ).toBe(true);
+  });
+
+  it('classifies missed moves as mistakes or blunders by loss severity', () => {
+    expect(classifyMistakeSeverity(149)).toBeUndefined();
+    expect(classifyMistakeSeverity(150)).toBe('mistake');
+    expect(classifyMistakeSeverity(299)).toBe('mistake');
+    expect(classifyMistakeSeverity(300)).toBe('blunder');
+  });
+
+  it('classifies a move that allows a forced mate against the player as a blunder', () => {
+    expect(classifyMistakeSeverity(150, { kind: 'mate', moves: -3 })).toBe(
+      'blunder'
+    );
+    expect(classifyMistakeSeverity(150, { kind: 'mate', moves: 3 })).toBe(
+      'mistake'
+    );
   });
 
   it('drives the UCI worker through setup, legal PV validation, and termination', async () => {

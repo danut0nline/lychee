@@ -17,6 +17,8 @@ export type MoveLoss = {
   isMissedMove: boolean;
 };
 
+export type MistakeSeverity = 'mistake' | 'blunder';
+
 export const STOCKFISH_VERSION = '19.0.1';
 export const STOCKFISH_ANALYSIS_DEPTH = 12;
 export const STOCKFISH_HASH_MB = 16;
@@ -24,6 +26,16 @@ export const MISSED_MOVE_THRESHOLD_CENTIPAWNS = 150;
 const MATE_SCORE_CENTIPAWNS = 30_000;
 const ENGINE_TIMEOUT_MS = 60_000;
 const ENGINE_WORKER_URL = '/stockfish/stockfish-19-lite-single.js';
+
+export function classifyMistakeSeverity(
+  lossCentipawns: number,
+  playedScore?: EngineScore
+): MistakeSeverity | undefined {
+  if (lossCentipawns <= 0) return undefined;
+  if (playedScore?.kind === 'mate' && playedScore.moves < 0) return 'blunder';
+  if (lossCentipawns < MISSED_MOVE_THRESHOLD_CENTIPAWNS) return undefined;
+  return lossCentipawns >= 300 ? 'blunder' : 'mistake';
+}
 
 export function parseUciScore(line: string): EngineScore | undefined {
   if (!line.startsWith('info ') || /\b(?:lowerbound|upperbound)\b/.test(line)) {

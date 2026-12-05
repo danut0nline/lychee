@@ -9,6 +9,7 @@ import {
   claimChesscomImportJob,
   createUser,
   deleteChesscomData,
+  findNextChesscomMistakeReplay,
   findNextChesscomPuzzle,
   getChesscomPuzzleProgress,
   getRating,
@@ -24,6 +25,8 @@ import {
   saveChesscomRating,
   saveChesscomUsername,
   submitChesscomPuzzleAttempt,
+  submitChesscomMistakeReplayReview,
+  updateChesscomAnalysisPosition,
   upsertChesscomGame,
   upsertChesscomGames,
 } from '@/lib/store';
@@ -298,6 +301,89 @@ describe('Chess.com feature store', () => {
     });
     expect(await getRating(ownerUsername)).toEqual(beforeSharedRating);
 
+    const unseenBlunderId = `chesscom-blunder-${suffix}`;
+    await createChesscomPuzzle({
+      ...puzzle,
+      id: unseenBlunderId,
+      ply: 18,
+      scoreLoss: '{"kind":"centipawns","value":350}',
+      createdAt: 1_700_000_000_001,
+    });
+    await createChesscomAnalysisPositions([
+      {
+        id: `owner-replay-position-${suffix}`,
+        userId: ownerId,
+        gameId,
+        ply: 17,
+        fen: puzzle.fen,
+        playedMove: 'g1f3',
+        status: 'completed',
+      },
+      {
+        id: `owner-blunder-position-${suffix}`,
+        userId: ownerId,
+        gameId,
+        ply: 18,
+        fen: puzzle.fen,
+        playedMove: 'g1f3',
+        status: 'completed',
+      },
+    ]);
+    await updateChesscomAnalysisPosition(
+      ownerId,
+      `owner-replay-position-${suffix}`,
+      {
+        bestMove: 'e2e4',
+        bestScore: JSON.stringify({ kind: 'centipawns', value: 250 }),
+        playedScore: JSON.stringify({ kind: 'centipawns', value: 100 }),
+        lossCentipawns: 150,
+      }
+    );
+    await updateChesscomAnalysisPosition(
+      ownerId,
+      `owner-blunder-position-${suffix}`,
+      {
+        bestMove: 'e2e4',
+        bestScore: JSON.stringify({ kind: 'centipawns', value: 400 }),
+        playedScore: JSON.stringify({ kind: 'centipawns', value: 50 }),
+        lossCentipawns: 350,
+      }
+    );
+    const replayNow = 1_700_000_000_000;
+    expect(
+      await findNextChesscomMistakeReplay(ownerId, replayNow)
+    ).toMatchObject({
+      id: puzzleId,
+      severity: 'mistake',
+      isScheduled: false,
+    });
+    expect(
+      await findNextChesscomMistakeReplay(otherUserId, replayNow)
+    ).toBeUndefined();
+    const firstReview = await submitChesscomMistakeReplayReview(
+      ownerId,
+      puzzleId,
+      'Good',
+      replayNow
+    );
+    expect(firstReview).toMatchObject({
+      interval: 1,
+      repetitions: 1,
+      easeFactor: 2.5,
+      reviewDueAt: replayNow + 86_400_000,
+    });
+    expect(
+      await findNextChesscomMistakeReplay(ownerId, replayNow + 1)
+    ).toMatchObject({
+      id: unseenBlunderId,
+      severity: 'blunder',
+      isScheduled: false,
+    });
+    expect(
+      await findNextChesscomMistakeReplay(ownerId, replayNow + 86_400_000)
+    ).toMatchObject({ id: puzzleId, severity: 'mistake', isScheduled: true });
+    expect(await getRating(ownerUsername)).toEqual(beforeSharedRating);
+
     await deleteChesscomData(ownerId);
     expect(await listChesscomGames(ownerId)).toHaveLength(0);
     expect(await listChesscomPuzzles(ownerId)).toHaveLength(0);
@@ -306,6 +392,7 @@ describe('Chess.com feature store', () => {
     expect(await getChesscomRating(ownerId)).toBeUndefined();
     expect(await listChesscomRatingHistory(ownerId)).toHaveLength(0);
     expect(await getChesscomPuzzleProgress(ownerId, puzzleId)).toBeUndefined();
+    expect(await findNextChesscomMistakeReplay(ownerId)).toBeUndefined();
     expect(await listPendingChesscomAnalysisPositions(ownerId)).toHaveLength(0);
     expect(await getChesscomUsername(ownerId)).toBe('ConfiguredPlayer');
     expect(await listChesscomGames(otherUserId)).toHaveLength(1);

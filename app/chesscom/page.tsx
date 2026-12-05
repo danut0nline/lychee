@@ -53,8 +53,8 @@ export default async function ChesscomGamesPage() {
           Chess.com games
         </h1>
         <p className='text-muted-foreground'>
-          Import up to 100 recent standard games from your configured public
-          Chess.com account.
+          Sync up to 100 recent standard games automatically from your
+          configured public Chess.com account.
         </p>
       </header>
       <ChesscomImportPanel

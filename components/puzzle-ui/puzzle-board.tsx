@@ -26,6 +26,7 @@ interface PuzzleBoardProps {
   similar?: Puzzle[];
   playerMovesFirst?: boolean;
   sourceGameUrl?: string;
+  showPuzzleId?: boolean;
 }
 // set its props to be the puzzle object
 const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
@@ -35,6 +36,7 @@ const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
   similar,
   playerMovesFirst = false,
   sourceGameUrl,
+  showPuzzleId = true,
 }) => {
   const { submitNextPuzzle: submitPuzzle, getNextPuzzle } =
     useContext(PuzzleContext);
@@ -253,10 +255,14 @@ const PuzzleBoard: React.FC<PuzzleBoardProps> = ({
           <RatingComponent rating={rating.rating} />
           <div className='move-viewer-container rounded-lg overflow-hidden'>
             <div className='font-sans fromGameHeader bg-controller hover:bg-controller-light'>
-              <div className='grid grid-cols-2 gap-6'>
-                <p className='text-right font-sans'>
-                  Puzzle #{puzzle.PuzzleId}
-                </p>
+              <div
+                className={`grid ${showPuzzleId ? 'grid-cols-2 gap-6' : 'grid-cols-1'}`}
+              >
+                {showPuzzleId && (
+                  <p className='text-right font-sans'>
+                    Puzzle #{puzzle.PuzzleId}
+                  </p>
+                )}
                 {solved ? (
                   <span className='text-primary/60 text-left font-sans'>
                     Rating{' '}

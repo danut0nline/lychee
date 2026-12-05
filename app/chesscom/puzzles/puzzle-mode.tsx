@@ -132,6 +132,7 @@ export default function ChesscomPuzzleMode({ initialRating }: Props) {
         loading={loading}
         playerMovesFirst
         sourceGameUrl={sourceGameUrl}
+        showPuzzleId={false}
       />
     </PuzzleContext.Provider>
   );
